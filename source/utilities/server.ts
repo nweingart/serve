@@ -21,7 +21,7 @@ import type {
   ServerAddress,
 } from '../types.js';
 
-// eslint-disable-next-line @typescript-eslint/no-misused-promises
+ 
 const compress = promisify(compression());
 
 /**
@@ -65,8 +65,18 @@ export const startServer = async (
       if (args['--cors']) {
         response.setHeader('Access-Control-Allow-Origin', '*');
         response.setHeader('Access-Control-Allow-Headers', '*');
+        response.setHeader(
+          'Access-Control-Allow-Methods',
+          'GET, HEAD, PUT, PATCH, POST, DELETE',
+        );
         response.setHeader('Access-Control-Allow-Credentials', 'true');
         response.setHeader('Access-Control-Allow-Private-Network', 'true');
+
+        if (request.method === 'OPTIONS') {
+          response.statusCode = 204;
+          response.end();
+          return;
+        }
       }
       if (!args['--no-compression'])
         await compress(request as ExpressRequest, response as ExpressResponse);

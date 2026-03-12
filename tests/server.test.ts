@@ -97,4 +97,51 @@ describe('utilities/server', () => {
 
     expect(consoleSpy).not.toHaveBeenCalled();
   });
+
+  // Make sure CORS headers are set when --cors is passed.
+  test('set CORS headers when --cors is enabled', async () => {
+    const address = await startServer({ port: 3005 }, config, {
+      '--cors': true,
+    });
+
+    const response = await fetch(address.local!);
+    expect(response.ok);
+
+    expect(response.headers['access-control-allow-origin']).toBe('*');
+    expect(response.headers['access-control-allow-headers']).toBe('*');
+    expect(response.headers['access-control-allow-methods']).toBe(
+      'GET, HEAD, PUT, PATCH, POST, DELETE',
+    );
+    expect(response.headers['access-control-allow-credentials']).toBe('true');
+    expect(response.headers['access-control-allow-private-network']).toBe(
+      'true',
+    );
+  });
+
+  // Make sure CORS headers are not set when --cors is not passed.
+  test('do not set CORS headers when --cors is not enabled', async () => {
+    const address = await startServer({ port: 3006 }, config, {});
+
+    const response = await fetch(address.local!);
+    expect(response.ok);
+
+    expect(response.headers['access-control-allow-origin']).toBeUndefined();
+    expect(response.headers['access-control-allow-headers']).toBeUndefined();
+    expect(response.headers['access-control-allow-methods']).toBeUndefined();
+  });
+
+  // Make sure OPTIONS preflight returns 204 when --cors is enabled.
+  test('respond to OPTIONS preflight with 204 when --cors is enabled', async () => {
+    const address = await startServer({ port: 3007 }, config, {
+      '--cors': true,
+    });
+
+    const response = await fetch(address.local!, { method: 'OPTIONS' });
+
+    expect(response.statusCode).toBe(204);
+    expect(response.headers['access-control-allow-origin']).toBe('*');
+    expect(response.headers['access-control-allow-methods']).toBe(
+      'GET, HEAD, PUT, PATCH, POST, DELETE',
+    );
+  });
 });
